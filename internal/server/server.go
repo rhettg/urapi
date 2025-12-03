@@ -139,8 +139,16 @@ func (s *Server) handleGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", accept)
-	w.Write([]byte(result))
+	if result.ContentType != "" {
+		w.Header().Set("Content-Type", result.ContentType)
+	} else {
+		responseType := parseAcceptHeader(accept)
+		w.Header().Set("Content-Type", responseType)
+	}
+	if result.StatusCode > 0 {
+		w.WriteHeader(result.StatusCode)
+	}
+	w.Write([]byte(result.Content))
 }
 
 func (s *Server) handlePut(w http.ResponseWriter, r *http.Request) {
@@ -172,4 +180,74 @@ func (s *Server) ListenAndServe() error {
 
 func (s *Server) Shutdown(ctx context.Context) error {
 	return s.httpServer.Shutdown(ctx)
+}
+
+func parseAcceptHeader(accept string) string {
+	if accept == "" {
+		return "text/plain"
+	}
+	// Take the first media type (highest priority), strip quality values
+	for _, part := range splitAccept(accept) {
+		mediaType := part
+		// Skip signed-exchange and other non-standard types
+		if mediaType == "application/signed-exchange" {
+			continue
+		}
+		// Skip wildcards, prefer something concrete
+		if mediaType == "*/*" {
+			continue
+		}
+		return mediaType
+	}
+	return "text/plain"
+}
+
+func splitAccept(accept string) []string {
+	var result []string
+	for _, part := range splitString(accept, ',') {
+		part = trimSpace(part)
+		// Remove quality parameter (;q=...)
+		if idx := indexByte(part, ';'); idx != -1 {
+			part = part[:idx]
+		}
+		part = trimSpace(part)
+		if part != "" {
+			result = append(result, part)
+		}
+	}
+	return result
+}
+
+func splitString(s string, sep byte) []string {
+	var result []string
+	start := 0
+	for i := 0; i < len(s); i++ {
+		if s[i] == sep {
+			result = append(result, s[start:i])
+			start = i + 1
+		}
+	}
+	result = append(result, s[start:])
+	return result
+}
+
+func indexByte(s string, c byte) int {
+	for i := 0; i < len(s); i++ {
+		if s[i] == c {
+			return i
+		}
+	}
+	return -1
+}
+
+func trimSpace(s string) string {
+	start := 0
+	for start < len(s) && (s[start] == ' ' || s[start] == '\t') {
+		start++
+	}
+	end := len(s)
+	for end > start && (s[end-1] == ' ' || s[end-1] == '\t') {
+		end--
+	}
+	return s[start:end]
 }
