@@ -1,0 +1,31 @@
+[env]
+OPENAI_MODEL = "gpt-5.1-2025-11-13"
+
+[tasks]
+
+[tasks.build]
+run = "go build ./..."
+description = "Build the project"
+
+[tasks.fmt]
+run = "go fmt ./..."
+description = "Format code"
+
+[tasks.vet]
+run = "go vet ./..."
+description = "Lint/vet"
+
+[tasks.test]
+run = "go test ./..."
+description = "Run tests"
+
+[tasks.test-verbose]
+run = "go test -v ./..."
+description = "Run tests with verbose output"
+
+[tasks.server]
+run = "go run . server --addr :8080 --storage ./data --session-path ./sessions"
+description = "Start development server"
+
+[tools]
+go = "1.21"
