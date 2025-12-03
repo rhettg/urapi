@@ -159,6 +159,8 @@ func (r *Runner) Process(ctx context.Context, resourcePath string, reqCtx Reques
 
 	ts.AddAttributesTool("serve", "Serve a file directly as the HTTP response. Use this to return file contents with custom Content-Type and status code.", serveParams, serveTool)
 
+	ts.Add("generate_image", "Generate an image using AI and save it to a file", GenerateImageParams(), GenerateImageTool(r.apiKey, tmpDir))
+
 	var opts []openairesponses.Option
 	opts = append(opts, openairesponses.WithMiddleware(openairesponses.Logger(r.logger)))
 	if r.sessionPath != "" {
@@ -231,7 +233,11 @@ You have access to these tools:
    - Transform data between formats (use tools like jq, python, etc.)
    - Generate output files in the requested format
 
-2. serve - Return a file directly as the HTTP response. Use this when you want precise control over the response:
+2. generate_image - Generate an image using AI:
+   - prompt: Detailed description of the image to generate (required)
+   - filename: Where to save the generated PNG image (required)
+
+3. serve - Return a file directly as the HTTP response. Use this when you want precise control over the response:
    - filename: The file to serve (required)
    - content_type: Set the Content-Type header (e.g., 'application/json', 'text/html', 'image/png')
    - status_code: Set the HTTP status code (e.g., 404, 201, 500)
@@ -283,4 +289,3 @@ The resource file is available in the current working directory.`,
 		ua,
 	)
 }
-
