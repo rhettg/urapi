@@ -122,14 +122,13 @@ func (s *Server) handleGet(w http.ResponseWriter, r *http.Request) {
 			headers[k] = v[0]
 		}
 	}
+	headers["Content-Type"] = meta.ContentType
 
 	reqCtx := uragent.RequestContext{
 		ResourceName: resourcePath,
 		QueryPath:    queryPath,
 		URLPath:      r.URL.Path,
 		Method:       r.Method,
-		Accept:       accept,
-		ContentType:  meta.ContentType,
 		Headers:      headers,
 	}
 

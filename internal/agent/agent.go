@@ -21,8 +21,6 @@ type RequestContext struct {
 	QueryPath    string
 	URLPath      string
 	Method       string
-	Accept       string
-	ContentType  string
 	Headers      map[string]string
 }
 
@@ -50,7 +48,11 @@ func NewRunner(logger *slog.Logger, sessionPath string) *Runner {
 
 func (r *Runner) Process(ctx context.Context, resourcePath string, reqCtx RequestContext) (string, error) {
 	start := time.Now()
-	r.logger.Info("agent starting", "resource", reqCtx.ResourceName, "method", reqCtx.Method, "accept", reqCtx.Accept)
+	accept := ""
+	if a, ok := reqCtx.Headers["Accept"]; ok {
+		accept = a
+	}
+	r.logger.Info("agent starting", "resource", reqCtx.ResourceName, "method", reqCtx.Method, "accept", accept)
 
 	tmpDir, err := os.MkdirTemp("", "urapi-agent-*")
 	if err != nil {
@@ -158,6 +160,21 @@ func buildUserPrompt(resourceName string, reqCtx RequestContext) string {
 		queryInfo = fmt.Sprintf("\nQuery Path: %s", reqCtx.QueryPath)
 	}
 
+	accept := ""
+	if a, ok := reqCtx.Headers["Accept"]; ok {
+		accept = a
+	}
+
+	contentType := ""
+	if ct, ok := reqCtx.Headers["Content-Type"]; ok {
+		contentType = ct
+	}
+
+	ua := ""
+	if u, ok := reqCtx.Headers["User-Agent"]; ok {
+		ua = u
+	}
+
 	return fmt.Sprintf(`Serve the following request:
 
 Resource File: %s%s
@@ -165,13 +182,15 @@ URL Path: %s
 Method: %s
 Accept: %s
 Original Content-Type: %s
+User-Agent: %s
 
 The resource file is available in the current working directory.`,
 		resourceName,
 		queryInfo,
 		reqCtx.URLPath,
 		reqCtx.Method,
-		reqCtx.Accept,
-		reqCtx.ContentType,
+		accept,
+		contentType,
+		ua,
 	)
 }
