@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -51,7 +52,7 @@ func SetupServeTool(ts *tools.Tools, logger *slog.Logger, tmpDir string) {
 		logger.Debug("serve tool called", "filename", args.Filename, "content_type", args.ContentType, "status_code", args.StatusCode)
 
 		attrs.Tag(ServeTag)
-		attrs["data"] = string(data)
+		attrs["data"] = base64.StdEncoding.EncodeToString(data)
 		if args.ContentType != "" {
 			attrs["content_type"] = args.ContentType
 		}

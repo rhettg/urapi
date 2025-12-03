@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"log/slog"
 	"os"
@@ -17,7 +18,7 @@ import (
 const ServeTag = "urapi:serve"
 
 type Result struct {
-	Content     string
+	Content     []byte
 	ContentType string
 	StatusCode  int
 }
@@ -111,8 +112,17 @@ func (r *Runner) Process(ctx context.Context, resourcePath string, reqCtx Reques
 	}
 
 	if serveMsg != nil {
+		r.logger.Debug("serve attributes", "attrs", serveMsg.Attributes)
+		dataB64, ok := serveMsg.Attributes["data"]
+		if !ok || dataB64 == "" {
+			return nil, fmt.Errorf("serve tool did not set data attribute")
+		}
+		data, err := base64.StdEncoding.DecodeString(dataB64)
+		if err != nil {
+			return nil, fmt.Errorf("failed to decode serve data: %w", err)
+		}
 		result := &Result{
-			Content: serveMsg.Attributes["data"],
+			Content: data,
 		}
 		if ct, ok := serveMsg.Attributes["content_type"]; ok {
 			result.ContentType = ct
@@ -120,7 +130,7 @@ func (r *Runner) Process(ctx context.Context, resourcePath string, reqCtx Reques
 		if sc, ok := serveMsg.Attributes["status_code"]; ok {
 			fmt.Sscanf(sc, "%d", &result.StatusCode)
 		}
-		r.logger.Info("agent finished (serve)", "resource", reqCtx.ResourceName, "duration_ms", time.Since(start).Milliseconds(), "steps", steps)
+		r.logger.Info("agent finished (serve)", "resource", reqCtx.ResourceName, "duration_ms", time.Since(start).Milliseconds(), "steps", steps, "content_len", len(data))
 		return result, nil
 	}
 
@@ -136,7 +146,7 @@ func (r *Runner) Process(ctx context.Context, resourcePath string, reqCtx Reques
 	}
 
 	r.logger.Info("agent finished", "resource", reqCtx.ResourceName, "duration_ms", time.Since(start).Milliseconds(), "steps", steps)
-	return &Result{Content: content}, nil
+	return &Result{Content: []byte(content)}, nil
 }
 
 func buildSystemPrompt() string {

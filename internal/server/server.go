@@ -139,6 +139,8 @@ func (s *Server) handleGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	s.logger.Debug("writing response", "content_type", result.ContentType, "status_code", result.StatusCode, "content_len", len(result.Content))
+
 	if result.ContentType != "" {
 		w.Header().Set("Content-Type", result.ContentType)
 	} else {
@@ -148,7 +150,7 @@ func (s *Server) handleGet(w http.ResponseWriter, r *http.Request) {
 	if result.StatusCode > 0 {
 		w.WriteHeader(result.StatusCode)
 	}
-	w.Write([]byte(result.Content))
+	w.Write(result.Content)
 }
 
 func (s *Server) handlePut(w http.ResponseWriter, r *http.Request) {
