@@ -47,7 +47,7 @@ func New(cfg Config) (*Server, error) {
 		Addr:         cfg.Addr,
 		Handler:      s.loggingMiddleware(mux),
 		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 10 * time.Second,
+		WriteTimeout: 5 * time.Minute,
 	}
 
 	return s, nil
