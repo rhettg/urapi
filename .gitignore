@@ -15,6 +15,7 @@ history/
 # Build and dependency artifacts
 urapi
 data/
+sessions/
 node_modules/
 dist/
 build/
