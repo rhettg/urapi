@@ -15,6 +15,7 @@ import (
 var (
 	addr        string
 	storagePath string
+	sessionPath string
 )
 
 var serverCmd = &cobra.Command{
@@ -27,6 +28,7 @@ var serverCmd = &cobra.Command{
 func init() {
 	serverCmd.Flags().StringVarP(&addr, "addr", "a", ":8080", "Address to listen on")
 	serverCmd.Flags().StringVarP(&storagePath, "storage", "s", "./data", "Path to store resources")
+	serverCmd.Flags().StringVar(&sessionPath, "session-path", "", "Path to store agent session recordings (optional)")
 	rootCmd.AddCommand(serverCmd)
 }
 
@@ -36,6 +38,7 @@ func runServer(cmd *cobra.Command, args []string) error {
 	srv, err := server.New(server.Config{
 		Addr:        addr,
 		StoragePath: storagePath,
+		SessionPath: sessionPath,
 		Logger:      logger,
 	})
 	if err != nil {

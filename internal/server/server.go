@@ -22,6 +22,7 @@ type Server struct {
 type Config struct {
 	Addr        string
 	StoragePath string
+	SessionPath string
 	Logger      *slog.Logger
 }
 
@@ -34,7 +35,7 @@ func New(cfg Config) (*Server, error) {
 	s := &Server{
 		store:       store,
 		logger:      cfg.Logger,
-		agentRunner: uragent.NewRunner(cfg.Logger),
+		agentRunner: uragent.NewRunner(cfg.Logger, cfg.SessionPath),
 	}
 
 	mux := http.NewServeMux()
@@ -59,7 +60,7 @@ func (s *Server) loggingMiddleware(next http.Handler) http.Handler {
 		s.logger.Info("request",
 			"method", r.Method,
 			"path", r.URL.Path,
-			"duration", time.Since(start),
+			"duration_ms", time.Since(start).Milliseconds(),
 		)
 	})
 }

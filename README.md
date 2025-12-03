@@ -8,6 +8,31 @@ Loosely inspired by [this post](https://apenwarr.ca/log/20251120) by Apenwarr an
 
 This project is mostly a fun idea. It's powered by various LLMs and **results are never guaranteed**.
 
+## Running the Server
+
+```bash
+go run . server --addr :8080 --storage ./data
+```
+
+### Server Options
+
+- `--addr, -a`: Address to listen on (default: `:8080`)
+- `--storage, -s`: Path to store resources (default: `./data`)
+- `--session-path`: Path to store agent session recordings for debugging (optional)
+
+### Environment Variables
+
+- `OPENAI_API_KEY`: Required. Your OpenAI API key.
+- `OPENAI_MODEL`: Model to use (default: `gpt-4o`)
+
+### Example with Session Recording
+
+```bash
+OPENAI_API_KEY=sk-... go run . server --session-path ./sessions
+```
+
+Session recordings are saved as JSON files under `{session-path}/{timestamp}/` and contain the full request/response payloads for debugging agent behavior.
+
 ## Usage
 
 ### Accepting Content
@@ -49,4 +74,3 @@ The API uses a large language model (LLM) to interpret and convert between diffe
 Requests are handled by an Agent, operating in a docker container with access to command line tools and the ability to read, write and run programs (often in Python.)
 
 The Agent interprets the request and generates a result.
-

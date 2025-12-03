@@ -8,9 +8,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"time"
 
 	"github.com/rhettg/agent"
 	"github.com/rhettg/agent/provider/openairesponses"
+	"github.com/rhettg/agent/provider/openairesponses/session"
 	"github.com/rhettg/agent/tools"
 )
 
@@ -25,12 +27,13 @@ type RequestContext struct {
 }
 
 type Runner struct {
-	logger *slog.Logger
-	apiKey string
-	model  string
+	logger      *slog.Logger
+	apiKey      string
+	model       string
+	sessionPath string
 }
 
-func NewRunner(logger *slog.Logger) *Runner {
+func NewRunner(logger *slog.Logger, sessionPath string) *Runner {
 	apiKey := os.Getenv("OPENAI_API_KEY")
 	model := os.Getenv("OPENAI_MODEL")
 	if model == "" {
@@ -38,13 +41,17 @@ func NewRunner(logger *slog.Logger) *Runner {
 	}
 
 	return &Runner{
-		logger: logger,
-		apiKey: apiKey,
-		model:  model,
+		logger:      logger,
+		apiKey:      apiKey,
+		model:       model,
+		sessionPath: sessionPath,
 	}
 }
 
 func (r *Runner) Process(ctx context.Context, resourcePath string, reqCtx RequestContext) (string, error) {
+	start := time.Now()
+	r.logger.Info("agent starting", "resource", reqCtx.ResourceName, "method", reqCtx.Method, "accept", reqCtx.Accept)
+
 	tmpDir, err := os.MkdirTemp("", "urapi-agent-*")
 	if err != nil {
 		return "", fmt.Errorf("failed to create temp dir: %w", err)
@@ -77,7 +84,7 @@ func (r *Runner) Process(ctx context.Context, resourcePath string, reqCtx Reques
 			return "", fmt.Errorf("failed to parse arguments: %w", err)
 		}
 
-		r.logger.Info("executing bash command", "command", args.Command)
+		r.logger.Debug("executing bash command", "command", args.Command)
 
 		cmd := exec.CommandContext(ctx, "bash", "-c", args.Command)
 		cmd.Dir = tmpDir
@@ -91,19 +98,31 @@ func (r *Runner) Process(ctx context.Context, resourcePath string, reqCtx Reques
 
 	ts.Add("bash", "Execute bash commands in the working directory", bashParams, bashTool)
 
-	p := openairesponses.New(r.apiKey, r.model)
+	var opts []openairesponses.Option
+	opts = append(opts, openairesponses.WithMiddleware(openairesponses.Logger(r.logger)))
+	if r.sessionPath != "" {
+		ss := session.NewStore(r.sessionPath)
+		opts = append(opts, openairesponses.WithMiddleware(ss.Middleware))
+	}
+
+	p := openairesponses.New(r.apiKey, r.model, opts...)
 	a := agent.New(p, tools.WithTools(ts))
 
 	a.Add(agent.RoleSystem, buildSystemPrompt())
 	a.Add(agent.RoleUser, buildUserPrompt(resourceName, reqCtx))
 
+	steps := 0
 	err = agent.RunUntil(ctx, a, func(ctx context.Context, m *agent.Message) bool {
 		if m == nil {
 			return false
 		}
+		if m.Role == agent.RoleAssistant {
+			steps++
+		}
 		return m.Role == agent.RoleAssistant && !m.HasToolCalls()
 	})
 	if err != nil {
+		r.logger.Info("agent failed", "resource", reqCtx.ResourceName, "duration_ms", time.Since(start).Milliseconds(), "steps", steps, "error", err)
 		return "", fmt.Errorf("agent run failed: %w", err)
 	}
 
@@ -118,6 +137,7 @@ func (r *Runner) Process(ctx context.Context, resourcePath string, reqCtx Reques
 		return "", fmt.Errorf("failed to get content: %w", err)
 	}
 
+	r.logger.Info("agent finished", "resource", reqCtx.ResourceName, "duration_ms", time.Since(start).Milliseconds(), "steps", steps)
 	return content, nil
 }
 
