@@ -15,7 +15,7 @@ This project is mostly a fun idea. It's powered by various LLMs and **results ar
 Content can be submitted to the API as any resource:
 
 ```session
-curl -X POST https://<server>/data.json \
+curl -X PUT https://<server>/data.json \
      -H "Content-Type: application/json" \
      -d '{"key": "value"}'
 ```
@@ -39,6 +39,7 @@ Resources can also be queried:
 ```session
 curl -H "Accept: text/plain" https://<server>/data.json/key
 value
+
 ```
 
 ## Internals
@@ -48,3 +49,4 @@ The API uses a large language model (LLM) to interpret and convert between diffe
 Requests are handled by an Agent, operating in a docker container with access to command line tools and the ability to read, write and run programs (often in Python.)
 
 The Agent interprets the request and generates a result.
+

@@ -85,3 +85,27 @@ func (fs *FileStore) Exists(resourcePath string) bool {
 	_, err := os.Stat(fullPath)
 	return err == nil
 }
+
+func (fs *FileStore) GetPath(resourcePath string) string {
+	resourcePath = strings.TrimPrefix(resourcePath, "/")
+	return filepath.Join(fs.basePath, resourcePath)
+}
+
+func (fs *FileStore) FindResource(path string) (resourcePath, queryPath string) {
+	path = strings.TrimPrefix(path, "/")
+	parts := strings.Split(path, "/")
+
+	for i := len(parts); i > 0; i-- {
+		candidate := strings.Join(parts[:i], "/")
+		fullPath := filepath.Join(fs.basePath, candidate)
+		if info, err := os.Stat(fullPath); err == nil && !info.IsDir() {
+			queryPath := ""
+			if i < len(parts) {
+				queryPath = "/" + strings.Join(parts[i:], "/")
+			}
+			return "/" + candidate, queryPath
+		}
+	}
+
+	return "", ""
+}
