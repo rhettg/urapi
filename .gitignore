@@ -13,6 +13,7 @@ history/
 .DS_Store
 
 # Build and dependency artifacts
+urapi
 node_modules/
 dist/
 build/
